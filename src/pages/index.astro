@@ -1,0 +1,123 @@
+---
+import { getCollection } from 'astro:content';
+import { Picture } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import { CATEGORIAS } from '../content.config';
+import { normalizarTexto } from '../lib/normalizar';
+import { formatoTiempo, NOMBRE_CATEGORIA } from '../lib/etiquetas';
+import { url } from '../lib/url';
+
+const recetas = (await getCollection('recetas')).sort((a, b) =>
+  a.data.titulo.localeCompare(b.data.titulo, 'es'),
+);
+
+const porCategoria = new Map<string, number>();
+const tagsConteo = new Map<string, number>();
+for (const r of recetas) {
+  porCategoria.set(r.data.categoria, (porCategoria.get(r.data.categoria) ?? 0) + 1);
+  for (const t of r.data.tags) tagsConteo.set(t, (tagsConteo.get(t) ?? 0) + 1);
+}
+const tags = [...tagsConteo.keys()].sort((a, b) => a.localeCompare(b, 'es'));
+
+const textoBusqueda = (r: (typeof recetas)[number]) =>
+  normalizarTexto(
+    [r.data.titulo, r.data.descripcion, NOMBRE_CATEGORIA[r.data.categoria], ...r.data.tags, ...r.data.ingredientes.map((i) => i.item)].join(' '),
+  );
+
+const plural = (n: number) => `${n} ${n === 1 ? 'receta' : 'recetas'}`;
+---
+<Base titulo="Recetario" descripcion="Recetas de casa: buscá por plato, ingrediente, categoría o tag." esIndice>
+  <section class="container portada">
+    <h1>Recetario</h1>
+    <p class="standfirst">Lo que se cocina en casa, escrito para poder repetirlo.</p>
+  </section>
+
+  <section class="container indice" aria-labelledby="titulo-indice">
+    <h2 id="titulo-indice" class="visually-hidden">Recetas</h2>
+    <noscript><style>.filtros { display: none; }</style></noscript>
+    <form id="filtros" class="filtros" action={url()} method="get">
+      <fieldset class="filtros__grupo">
+        <legend>Categoría</legend>
+        <div class="chips">
+          <label class="chip">
+            <input type="radio" name="cat" value="" checked />
+            <span>Todas</span>
+          </label>
+          {CATEGORIAS.map((c) => {
+            const n = porCategoria.get(c) ?? 0;
+            return (
+              <label class="chip">
+                <input type="radio" name="cat" value={c} disabled={n === 0} />
+                <span>{NOMBRE_CATEGORIA[c]}</span>
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+      <fieldset class="filtros__grupo">
+        <legend>Tags</legend>
+        <div class="chips">
+          {tags.map((t) => (
+            <label class="chip">
+              <input type="checkbox" name="tag" value={t} />
+              <span>{t}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    </form>
+
+    <div class="indice__cabecera">
+      <p id="contador" class="indice__contador" aria-live="polite">{plural(recetas.length)}</p>
+      <button type="button" id="limpiar" class="boton boton--secundario" hidden>Limpiar filtros</button>
+    </div>
+
+    <ol class="filas" id="lista">
+      {recetas.map((r, i) => (
+        <li
+          class="fila"
+          data-receta
+          data-categoria={r.data.categoria}
+          data-tags={r.data.tags.join('|')}
+          data-texto={textoBusqueda(r)}
+        >
+          <a class="fila__enlace" href={url(`recetas/${r.id}/`)}>
+            {r.data.imagen ? (
+              <div class="fila__foto" data-slot>
+                <Picture
+                  src={r.data.imagen}
+                  alt=""
+                  formats={['avif', 'webp']}
+                  quality={72}
+                  widths={[160, 320]}
+                  sizes="(max-width: 40rem) 96px, 160px"
+                  loading={i < 3 ? 'eager' : 'lazy'}
+                />
+              </div>
+            ) : (
+              <div class="fila__foto" aria-hidden="true"></div>
+            )}
+            <h3 class="fila__titulo">{r.data.titulo}</h3>
+            <p class="fila__bajada">{r.data.descripcion}</p>
+            <dl class="fila__meta">
+              <dt class="visually-hidden">Categoría</dt>
+              <dd>{NOMBRE_CATEGORIA[r.data.categoria]}</dd>
+              <dt class="visually-hidden">Tiempo</dt>
+              <dd class="num">{formatoTiempo(r.data.tiempo_min)}</dd>
+            </dl>
+          </a>
+        </li>
+      ))}
+    </ol>
+
+    <div id="vacio" class="vacio" hidden>
+      <p class="standfirst">Nada coincide con esos filtros.</p>
+      <p>Probá con menos tags o buscá un ingrediente.</p>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { iniciarFiltros } from '../scripts/filtros';
+  iniciarFiltros();
+</script>

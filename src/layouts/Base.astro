@@ -1,0 +1,67 @@
+---
+import '../styles/site.css';
+import { url } from '../lib/url';
+import { CREDITOS_FOTOS } from '../lib/creditos';
+
+interface Props {
+  titulo: string;
+  descripcion: string;
+  esIndice?: boolean;
+}
+
+const { titulo, descripcion, esIndice = false } = Astro.props;
+const fuentes = `
+@font-face { font-family: "Bricolage Grotesque"; font-style: normal; font-display: swap; font-weight: 200 800; font-stretch: 75% 100%; src: url("${url('fonts/bricolage-grotesque-latin.woff2')}") format("woff2-variations"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Source Serif 4"; font-style: normal; font-display: swap; font-weight: 200 900; src: url("${url('fonts/source-serif-4-latin.woff2')}") format("woff2-variations"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Source Serif 4"; font-style: italic; font-display: swap; font-weight: 200 900; src: url("${url('fonts/source-serif-4-latin-italic.woff2')}") format("woff2-variations"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+`;
+const tituloDoc = esIndice ? titulo : `${titulo} | Recetario`;
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{tituloDoc}</title>
+    <meta name="description" content={descripcion} />
+    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+    <link rel="preload" href={url('fonts/bricolage-grotesque-latin.woff2')} as="font" type="font/woff2" crossorigin />
+    <style is:inline set:html={fuentes}></style>
+  </head>
+  <body>
+    <header class="nav">
+      <div class="container nav__fila">
+        <a class="nav__marca" href={url()}>Recetario</a>
+        {esIndice ? (
+          <div class="buscador" role="search">
+            <label class="buscador__label" for="q">Buscar</label>
+            <input id="q" class="campo" type="search" name="q" form="filtros" placeholder="Plato, ingrediente o tag" autocomplete="off" />
+          </div>
+        ) : (
+          <form class="buscador" role="search" action={url()} method="get">
+            <label class="buscador__label" for="q">Buscar</label>
+            <input id="q" class="campo" type="search" name="q" placeholder="Plato, ingrediente o tag" autocomplete="off" />
+          </form>
+        )}
+      </div>
+    </header>
+    <main id="contenido">
+      <slot />
+    </main>
+    <footer class="pie">
+      <div class="container pie__grilla">
+        <p class="pie__marca">Recetario</p>
+        <div class="pie__creditos">
+          <p class="pie__titulo">Fotos</p>
+          <ul>
+            {CREDITOS_FOTOS.map((c) => (
+              <li>
+                {c.receta}: <a href={c.fuente}>{c.autor}</a>, {c.licencia}, Wikimedia Commons
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

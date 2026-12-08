@@ -1,0 +1,60 @@
+---
+import { getCollection, render } from 'astro:content';
+import { Picture } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import FichaReceta from '../../components/FichaReceta.astro';
+import Ingredientes from '../../components/Ingredientes.astro';
+import { url } from '../../lib/url';
+
+export async function getStaticPaths() {
+  const recetas = await getCollection('recetas');
+  return recetas.map((receta) => ({ params: { id: receta.id }, props: { receta } }));
+}
+
+const { receta } = Astro.props;
+const { Content } = await render(receta);
+const d = receta.data;
+---
+<Base titulo={d.titulo} descripcion={d.descripcion}>
+  <article class="container receta">
+    <header class="receta__cabecera">
+      <a class="volver" href={url()}>Todas las recetas</a>
+      <h1>{d.titulo}</h1>
+      <p class="standfirst">{d.descripcion}</p>
+      <FichaReceta tiempo_min={d.tiempo_min} porciones={d.porciones} dificultad={d.dificultad} categoria={d.categoria} />
+    </header>
+
+    {d.imagen && (
+      <figure class="receta__foto" data-slot>
+        <Picture
+          src={d.imagen}
+          alt={d.imagen_alt ?? ''}
+          formats={['avif', 'webp']}
+          quality={72}
+          widths={[640, 960, 1280, 1600]}
+          sizes="(max-width: 40rem) calc(100vw - 32px), (max-width: 60rem) calc(100vw - 48px), min(calc(100vw - 128px), 1312px)"
+          loading="eager"
+          fetchpriority="high"
+        />
+      </figure>
+    )}
+
+    <div class="receta__cuerpo">
+      <Ingredientes ingredientes={d.ingredientes} />
+      <div class="pasos">
+        <Content />
+      </div>
+    </div>
+
+    {d.tags.length > 0 && (
+      <footer class="receta__tags">
+        <h2>Tags</h2>
+        <ul class="chips">
+          {d.tags.map((t) => (
+            <li><a class="chip chip--enlace" href={url(`?tag=${encodeURIComponent(t)}`)}>{t}</a></li>
+          ))}
+        </ul>
+      </footer>
+    )}
+  </article>
+</Base>

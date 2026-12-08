@@ -1,0 +1,31 @@
+---
+import { formatoTiempo, NOMBRE_CATEGORIA, NOMBRE_DIFICULTAD } from '../lib/etiquetas';
+import { url } from '../lib/url';
+
+interface Props {
+  tiempo_min: number;
+  porciones: number;
+  dificultad: string;
+  categoria: string;
+}
+
+const { tiempo_min, porciones, dificultad, categoria } = Astro.props;
+---
+<dl class="ficha">
+  <div>
+    <dt>Tiempo</dt>
+    <dd>{formatoTiempo(tiempo_min)}</dd>
+  </div>
+  <div>
+    <dt>Porciones</dt>
+    <dd>{porciones}</dd>
+  </div>
+  <div>
+    <dt>Dificultad</dt>
+    <dd>{NOMBRE_DIFICULTAD[dificultad]}</dd>
+  </div>
+  <div>
+    <dt>Categoría</dt>
+    <dd><a href={url(`?cat=${categoria}`)}>{NOMBRE_CATEGORIA[categoria]}</a></dd>
+  </div>
+</dl>

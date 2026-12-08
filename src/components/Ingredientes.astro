@@ -1,0 +1,44 @@
+---
+import { formatoCantidad } from '../lib/etiquetas';
+
+interface Ingrediente {
+  cantidad?: number;
+  unidad?: string;
+  item: string;
+  grupo?: string;
+}
+
+interface Props {
+  ingredientes: Ingrediente[];
+}
+
+const { ingredientes } = Astro.props;
+
+const grupos = new Map<string, Ingrediente[]>();
+for (const ing of ingredientes) {
+  const clave = ing.grupo ?? '';
+  if (!grupos.has(clave)) grupos.set(clave, []);
+  grupos.get(clave)!.push(ing);
+}
+const ordenados = [...grupos.entries()].sort(([a], [b]) => (a === '' ? -1 : b === '' ? 1 : 0));
+---
+<section class="ingredientes" aria-labelledby="titulo-ingredientes">
+  <h2 id="titulo-ingredientes">Ingredientes</h2>
+  {ordenados.map(([grupo, items]) => (
+    <div class="ingredientes__grupo">
+      {grupo && <h3>{grupo}</h3>}
+      <ul>
+        {items.map((ing) => (
+          <li>
+            {ing.cantidad !== undefined && (
+              <span class="ingredientes__cantidad">
+                {formatoCantidad(ing.cantidad)}{ing.unidad && ` ${ing.unidad}`}
+              </span>
+            )}
+            <span>{ing.item}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  ))}
+</section>

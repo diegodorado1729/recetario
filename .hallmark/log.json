@@ -1,0 +1,29 @@
+[
+ {
+  "shape": "Index-First",
+  "theme": "editorial",
+  "axes": "light/display-condensed/chromatic-green",
+  "hero": "Ledge",
+  "nav": "search-led bar",
+  "footer": "mast",
+  "imagery": "library stand-ins, square thumbs + 21:9 detail",
+  "photos": [
+   "Steelport_6-Inch_Chef_Knife_(2026)-104A6580.jpg",
+   "Kneading_bread_by_hand.jpg"
+  ],
+  "entry": "index rows",
+  "fingerprint": "contents-rows+chips+ficha",
+  "sections": [
+   "nav",
+   "portada",
+   "filtros",
+   "filas",
+   "pie"
+  ],
+  "signature": "contents-as-rows index filtering live",
+  "waived": [],
+  "prompt": "recetario personal Astro editorial",
+  "date": "2026-12-08",
+  "mode": "build"
+ }
+]
