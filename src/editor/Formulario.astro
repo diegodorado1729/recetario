@@ -135,7 +135,7 @@ const volver = id ? url(`recetas/${id}/`) : url();
             </thead>
             <tbody data-ingredientes></tbody>
           </table>
-          <datalist id="grupos" data-grupos></datalist>
+          <ul id="grupos-lista" class="combo__lista" role="listbox" aria-label="Grupos" data-grupos-lista hidden></ul>
           <p class="control__error" data-error-lista hidden></p>
           <button type="button" class="boton boton--secundario editor__agregar" data-agregar-ingrediente>Agregar ingrediente</button>
         </section>
@@ -179,7 +179,12 @@ const volver = id ? url(`recetas/${id}/`) : url();
           <p class="control__error" hidden></p>
         </td>
         <td class="control" data-campo="grupo">
-          <input class="campo campo--compacto" autocomplete="off" list="grupos" aria-labelledby="h-grupo" placeholder="Grupo" />
+          <div class="combo">
+            <input class="campo campo--compacto" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="grupos-lista" aria-labelledby="h-grupo" placeholder="Grupo" data-combo />
+            <button type="button" class="combo__flecha" tabindex="-1" aria-label="Ver grupos" data-combo-flecha>
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" /></svg>
+            </button>
+          </div>
           <p class="control__error" hidden></p>
         </td>
         <td class="orden">

@@ -169,6 +169,56 @@ tr:last-child .icono[data-accion="bajar"],
 li:first-child > .orden .icono[data-accion="subir"],
 li:last-child > .orden .icono[data-accion="bajar"] { color: var(--color-rule-2); border-color: var(--color-rule); }
 
+.editor__seccion[data-clave="ingredientes"] { position: relative; }
+.combo { position: relative; }
+.combo .campo { padding-right: var(--editor-control); }
+.combo__flecha {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: var(--editor-control);
+  height: var(--editor-control);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-muted);
+  cursor: pointer;
+  transition: color var(--dur-micro) var(--ease-out);
+}
+.combo__flecha:hover { color: var(--color-ink); }
+.combo__flecha:active { color: var(--color-ink-2); }
+.combo__flecha:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.combo:has([aria-expanded="true"]) .combo__flecha { color: var(--color-ink); }
+.combo:has([aria-expanded="true"]) .combo__flecha svg { transform: rotate(180deg); }
+
+.combo__lista {
+  position: absolute;
+  z-index: var(--z-dropdown);
+  max-height: 16rem;
+  overflow-y: auto;
+  margin: var(--space-2xs) 0 0;
+  padding: var(--space-2xs) 0;
+  list-style: none;
+  background: var(--color-paper);
+  border: var(--rule-hair) solid var(--color-rule-2);
+  font-size: var(--editor-texto);
+}
+.combo__opcion {
+  display: flex;
+  align-items: center;
+  min-height: var(--editor-control);
+  padding: 0 var(--space-sm);
+  border-left: var(--rule-heavy) solid transparent;
+  color: var(--color-ink);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.combo__opcion[aria-selected="true"] { font-weight: 600; border-left-color: var(--color-accent); }
+.combo__opcion.is-activa { background: color-mix(in oklab, var(--color-accent) 12%, var(--color-paper)); }
+.combo__opcion--crear { color: var(--color-ink-2); }
+
 .pasos-edit { margin: 0; padding: 0; list-style: none; counter-reset: paso; display: grid; }
 .paso-edit {
   counter-increment: paso;

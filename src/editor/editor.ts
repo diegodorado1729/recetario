@@ -63,7 +63,8 @@ export function iniciarEditor() {
   const listaPasos = $<HTMLOListElement>(form, '[data-pasos]');
   const listaTags = $<HTMLUListElement>(form, '[data-tags]');
   const inputTag = $<HTMLInputElement>(form, '#f-tag');
-  const datalistGrupos = $<HTMLDataListElement>(form, '[data-grupos]');
+  const listaGrupos = $<HTMLUListElement>(form, '[data-grupos-lista]');
+  const seccionIngr = listaGrupos.closest<HTMLElement>('.editor__seccion')!;
   const archivo = $<HTMLInputElement>(form, '[data-archivo]');
   const vista = $<HTMLElement>(form, '[data-vista]');
   const vistaImg = $<HTMLImageElement>(form, '[data-vista-img]');
@@ -95,9 +96,10 @@ export function iniciarEditor() {
     return $<HTMLInputElement>(fila, `[data-campo="${c}"] input`).value.trim();
   }
 
-  function gruposCanonicos(): Map<string, string> {
+  function gruposCanonicos(excluir?: Element): Map<string, string> {
     const canon = new Map<string, string>();
     for (const f of filasIngr()) {
+      if (f === excluir) continue;
       const g = valorCelda(f, 'grupo');
       const clave = normalizarTexto(g);
       if (clave && !canon.has(clave)) canon.set(clave, g.replace(/\s+/g, ' '));
@@ -105,10 +107,96 @@ export function iniciarEditor() {
     return canon;
   }
 
+  const combo = {
+    activo: null as HTMLInputElement | null,
+    opciones: [] as { valor: string; crear: boolean }[],
+    indice: -1,
+    porPuntero: false,
+    filtrando: false,
+  };
+
   function actualizarGrupos() {
-    datalistGrupos.replaceChildren(
-      ...[...gruposCanonicos().values()].map((g) => Object.assign(document.createElement('option'), { value: g })),
+    if (combo.activo && !listaGrupos.hidden) abrirCombo(combo.activo, combo.filtrando);
+  }
+
+  function abrirCombo(input: HTMLInputElement, filtrar: boolean) {
+    if (combo.activo && combo.activo !== input) cerrarCombo();
+    const texto = input.value.trim();
+    const clave = normalizarTexto(texto);
+    const grupos = [...gruposCanonicos(filtrar ? input.closest('tr')! : undefined).values()];
+    const visibles = filtrar && clave ? grupos.filter((g) => normalizarTexto(g).includes(clave)) : grupos;
+    combo.opciones = visibles.map((valor) => ({ valor, crear: false }));
+    if (filtrar && texto && !visibles.length) combo.opciones.push({ valor: texto, crear: true });
+    if (!combo.opciones.length) return cerrarCombo();
+    combo.activo = input;
+    combo.filtrando = filtrar;
+    combo.indice = -1;
+    listaGrupos.replaceChildren(
+      ...combo.opciones.map((o, i) => {
+        const li = document.createElement('li');
+        li.id = `grupo-op-${i}`;
+        li.setAttribute('role', 'option');
+        li.className = o.crear ? 'combo__opcion combo__opcion--crear' : 'combo__opcion';
+        li.setAttribute('aria-selected', String(!o.crear && normalizarTexto(o.valor) === clave));
+        li.textContent = o.crear ? `Crear "${o.valor}"` : o.valor;
+        li.dataset.indice = String(i);
+        return li;
+      }),
     );
+    listaGrupos.hidden = false;
+    posicionarCombo();
+    input.setAttribute('aria-expanded', 'true');
+    input.removeAttribute('aria-activedescendant');
+  }
+
+  function posicionarCombo() {
+    if (!combo.activo || listaGrupos.hidden) return;
+    const celda = combo.activo.closest('.combo')!.getBoundingClientRect();
+    const sec = seccionIngr.getBoundingClientRect();
+    listaGrupos.style.top = `${celda.bottom - sec.top}px`;
+    listaGrupos.style.left = `${celda.left - sec.left}px`;
+    listaGrupos.style.minWidth = `${celda.width}px`;
+  }
+
+  function cerrarCombo() {
+    listaGrupos.hidden = true;
+    listaGrupos.replaceChildren();
+    if (combo.activo) {
+      combo.activo.setAttribute('aria-expanded', 'false');
+      combo.activo.removeAttribute('aria-activedescendant');
+    }
+    combo.activo = null;
+    combo.indice = -1;
+  }
+
+  function activarOpcion(i: number) {
+    combo.indice = i;
+    $$<HTMLLIElement>(listaGrupos, 'li').forEach((li, j) => li.classList.toggle('is-activa', j === i));
+    const li = listaGrupos.children[i] as HTMLElement | undefined;
+    if (li && combo.activo) {
+      combo.activo.setAttribute('aria-activedescendant', li.id);
+      li.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+  function moverCombo(input: HTMLInputElement, delta: number) {
+    if (combo.activo !== input || listaGrupos.hidden) {
+      abrirCombo(input, false);
+      if (combo.activo !== input) return;
+      const actual = combo.opciones.findIndex((o) => normalizarTexto(o.valor) === normalizarTexto(input.value));
+      return activarOpcion(actual >= 0 ? actual : delta > 0 ? 0 : combo.opciones.length - 1);
+    }
+    const n = combo.opciones.length;
+    activarOpcion(combo.indice < 0 ? (delta > 0 ? 0 : n - 1) : (combo.indice + delta + n) % n);
+  }
+
+  function elegirCombo(i: number) {
+    const input = combo.activo;
+    const op = combo.opciones[i];
+    if (!input || !op) return;
+    input.value = op.valor;
+    cerrarCombo();
+    input.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
   function renumerarPasos() {
@@ -388,10 +476,68 @@ export function iniciarEditor() {
     marcarCambio();
   });
 
-  form.addEventListener('focusin', (e) => {
-    const t = e.target as HTMLElement;
-    if (t instanceof HTMLInputElement && t.closest('[data-campo="grupo"]')) t.select();
+  const esCombo = (t: EventTarget | null): t is HTMLInputElement =>
+    t instanceof HTMLInputElement && t.matches('[data-combo]');
+
+  cuerpoIngr.addEventListener('pointerdown', (e) => {
+    if (esCombo(e.target) && document.activeElement !== e.target) combo.porPuntero = true;
   });
+  cuerpoIngr.addEventListener('focusin', (e) => {
+    if (esCombo(e.target) && combo.porPuntero) abrirCombo(e.target, false);
+    combo.porPuntero = false;
+  });
+  cuerpoIngr.addEventListener('focusout', (e) => {
+    if (esCombo(e.target) && e.target === combo.activo && !listaGrupos.contains(e.relatedTarget as Node)) cerrarCombo();
+  });
+  cuerpoIngr.addEventListener('input', (e) => {
+    if (esCombo(e.target)) abrirCombo(e.target, true);
+  });
+  cuerpoIngr.addEventListener('mousedown', (e) => {
+    const flecha = (e.target as Element).closest('[data-combo-flecha]');
+    if (!flecha) return;
+    e.preventDefault();
+    const input = $<HTMLInputElement>(flecha.parentElement!, '[data-combo]');
+    if (combo.activo === input && !listaGrupos.hidden) return cerrarCombo();
+    input.focus();
+    abrirCombo(input, false);
+  });
+  cuerpoIngr.addEventListener('keydown', (e) => {
+    const input = e.target;
+    if (!esCombo(input)) return;
+    const abierta = combo.activo === input && !listaGrupos.hidden;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      moverCombo(input, e.key === 'ArrowDown' ? 1 : -1);
+    } else if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) {
+      if (abierta && combo.indice >= 0) {
+        e.preventDefault();
+        e.stopPropagation();
+        elegirCombo(combo.indice);
+      } else if (abierta) cerrarCombo();
+    } else if (e.key === 'Escape' && abierta) {
+      e.preventDefault();
+      cerrarCombo();
+    } else if (e.key === 'Tab' && abierta) {
+      if (combo.indice >= 0) elegirCombo(combo.indice);
+      else cerrarCombo();
+    }
+  });
+
+  listaGrupos.addEventListener('mousedown', (e) => e.preventDefault());
+  listaGrupos.addEventListener('pointermove', (e) => {
+    const li = (e.target as Element).closest<HTMLLIElement>('[role="option"]');
+    if (li && +li.dataset.indice! !== combo.indice) activarOpcion(+li.dataset.indice!);
+  });
+  listaGrupos.addEventListener('click', (e) => {
+    const li = (e.target as Element).closest<HTMLLIElement>('[role="option"]');
+    if (li) elegirCombo(+li.dataset.indice!);
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (!combo.activo) return;
+    const t = e.target as Node;
+    if (!listaGrupos.contains(t) && !combo.activo.closest('.combo')!.contains(t)) cerrarCombo();
+  });
+  window.addEventListener('resize', posicionarCombo);
 
   form.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -466,6 +612,7 @@ export function iniciarEditor() {
       )?.focus();
     }
     if (accion !== 'quitar') b.focus();
+    cerrarCombo();
     renumerarPasos();
     actualizarGrupos();
     marcarCambio();
