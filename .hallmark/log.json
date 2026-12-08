@@ -1,5 +1,31 @@
 [
  {
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "editorial",
+  "axes": "light/display-condensed/chromatic-green",
+  "hero": "none",
+  "nav": "search-led bar",
+  "footer": "mast",
+  "imagery": "user uploads, canvas-resized",
+  "photos": [],
+  "entry": "editor form",
+  "fingerprint": "ingredient-table+steps-list+chips",
+  "sections": [
+   "cabecera",
+   "datos",
+   "imagen",
+   "ingredientes",
+   "pasos",
+   "pie"
+  ],
+  "signature": "ingredient table editable in place under the heavy rule",
+  "waived": [],
+  "prompt": "editor local de recetas (dev only) + index rows title|standfirst|thumb|meta",
+  "mode": "build",
+  "date": "2026-12-08"
+ },
+ {
   "shape": "Index-First",
   "theme": "editorial",
   "axes": "light/display-condensed/chromatic-green",

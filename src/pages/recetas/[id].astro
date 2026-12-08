@@ -1,5 +1,5 @@
 ---
-import { getCollection, render } from 'astro:content';
+import { getCollection } from 'astro:content';
 import { Picture } from 'astro:assets';
 import Base from '../../layouts/Base.astro';
 import FichaReceta from '../../components/FichaReceta.astro';
@@ -12,13 +12,15 @@ export async function getStaticPaths() {
 }
 
 const { receta } = Astro.props;
-const { Content } = await render(receta);
 const d = receta.data;
 ---
 <Base titulo={d.titulo} descripcion={d.descripcion}>
   <article class="container receta">
     <header class="receta__cabecera">
-      <a class="volver" href={url()}>Todas las recetas</a>
+      <div class="receta__acciones">
+        <a class="volver" href={url()}>Todas las recetas</a>
+        {import.meta.env.DEV && <a class="volver" href={url(`editor/${receta.id}/`)}>Editar</a>}
+      </div>
       <h1>{d.titulo}</h1>
       <p class="standfirst">{d.descripcion}</p>
       <FichaReceta tiempo_min={d.tiempo_min} porciones={d.porciones} dificultad={d.dificultad} categoria={d.categoria} />
@@ -41,9 +43,12 @@ const d = receta.data;
 
     <div class="receta__cuerpo">
       <Ingredientes ingredientes={d.ingredientes} />
-      <div class="pasos">
-        <Content />
-      </div>
+      <section class="pasos" aria-labelledby="titulo-pasos">
+        <h2 id="titulo-pasos">Pasos</h2>
+        <ol>
+          {d.pasos.map((paso) => <li>{paso}</li>)}
+        </ol>
+      </section>
     </div>
 
     {d.tags.length > 0 && (

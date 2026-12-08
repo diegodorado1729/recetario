@@ -7,3 +7,7 @@ export function normalizarTexto(s: string): string {
 export function slugTag(s: string): string {
   return normalizarTexto(s).replace(/\s+/g, '-');
 }
+
+export function slugArchivo(s: string): string {
+  return slugTag(s).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}

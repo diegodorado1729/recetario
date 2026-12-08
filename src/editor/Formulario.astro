@@ -1,0 +1,212 @@
+---
+import Base from '../layouts/Base.astro';
+import { CATEGORIAS, DIFICULTADES } from '../lib/esquema-receta';
+import { NOMBRE_CATEGORIA, NOMBRE_DIFICULTAD } from '../lib/etiquetas';
+import { url } from '../lib/url';
+import '../styles/editor.css';
+
+interface Props {
+  id?: string;
+}
+
+const { id } = Astro.props;
+const titulo = id ? 'Editar receta' : 'Nueva receta';
+const volver = id ? url(`recetas/${id}/`) : url();
+---
+<Base titulo={titulo} descripcion="Editor local del recetario.">
+  <div class="container editor">
+    <form
+      id="editor"
+      class="editor__form"
+      novalidate
+      data-id={id ?? ''}
+      data-api={url('api/recetas')}
+      data-base={url()}
+      data-estado={id ? 'cargando' : 'listo'}
+    >
+      <header class="editor__cabecera">
+        <div class="editor__titulos">
+          <a class="volver" href={volver}>{id ? 'Volver a la receta' : 'Todas las recetas'}</a>
+          <h1 class="editor__h1">{titulo}</h1>
+          {id && <p class="editor__archivo">src/content/recetas/{id}.md</p>}
+        </div>
+        <div class="editor__acciones">
+          <p class="editor__atajo">Ctrl + Enter guarda</p>
+          <button type="submit" class="boton boton--primario" data-guardar>Guardar</button>
+        </div>
+      </header>
+
+      <div class="editor__aviso" role="alert" tabindex="-1" data-aviso hidden></div>
+
+      <p class="editor__cargando" data-cargando hidden>Cargando la receta…</p>
+
+      <div class="editor__cuerpo" data-cuerpo>
+        <section class="editor__seccion" aria-labelledby="s-datos">
+          <h2 id="s-datos">Datos</h2>
+          <div class="editor__grilla">
+            <div class="control control--ancho">
+              <label for="f-titulo">Título</label>
+              <input id="f-titulo" class="campo" name="titulo" data-clave="titulo" required autocomplete="off" />
+              {!id && <p class="control__ayuda" data-slug-preview>El archivo se llamará <span data-slug>…</span></p>}
+              <p class="control__error" hidden></p>
+            </div>
+            <div class="control control--ancho">
+              <label for="f-descripcion">Descripción</label>
+              <textarea id="f-descripcion" class="campo campo--area" name="descripcion" data-clave="descripcion" rows="2" required></textarea>
+              <p class="control__error" hidden></p>
+            </div>
+            <div class="control">
+              <label for="f-categoria">Categoría</label>
+              <select id="f-categoria" class="campo" name="categoria" data-clave="categoria" required>
+                <option value="">Elegí una</option>
+                {CATEGORIAS.map((c) => <option value={c}>{NOMBRE_CATEGORIA[c]}</option>)}
+              </select>
+              <p class="control__error" hidden></p>
+            </div>
+            <fieldset class="control" data-clave="dificultad">
+              <legend>Dificultad</legend>
+              <div class="chips">
+                {DIFICULTADES.map((d) => (
+                  <label class="chip">
+                    <input type="radio" name="dificultad" value={d} />
+                    <span>{NOMBRE_DIFICULTAD[d]}</span>
+                  </label>
+                ))}
+              </div>
+              <p class="control__error" hidden></p>
+            </fieldset>
+            <div class="control">
+              <label for="f-tiempo">Tiempo, en minutos</label>
+              <input id="f-tiempo" class="campo num" name="tiempo_min" data-clave="tiempo_min" type="number" min="1" step="1" inputmode="numeric" required />
+              <p class="control__error" hidden></p>
+            </div>
+            <div class="control">
+              <label for="f-porciones">Porciones</label>
+              <input id="f-porciones" class="campo num" name="porciones" data-clave="porciones" type="number" min="1" step="1" inputmode="numeric" required />
+              <p class="control__error" hidden></p>
+            </div>
+            <div class="control control--ancho">
+              <label for="f-tag">Tags</label>
+              <div class="tags">
+                <ul class="chips" data-tags aria-label="Tags agregados"></ul>
+                <input id="f-tag" class="campo" data-clave="tags" autocomplete="off" placeholder="Escribí y apretá Enter o coma" />
+              </div>
+              <p class="control__error" hidden></p>
+            </div>
+          </div>
+        </section>
+
+        <section class="editor__seccion" aria-labelledby="s-imagen">
+          <h2 id="s-imagen">Imagen</h2>
+          <div class="imagen">
+            <figure class="imagen__vista" data-slot data-vista hidden>
+              <img alt="" data-vista-img />
+            </figure>
+            <div class="imagen__controles">
+              <div class="control" data-clave="imagen">
+                <label for="f-imagen">Archivo</label>
+                <input id="f-imagen" class="campo campo--archivo" type="file" accept="image/*" data-archivo />
+                <p class="control__ayuda">Se reduce a 1600 px de lado mayor y se guarda como JPEG.</p>
+                <p class="control__error" hidden></p>
+              </div>
+              <div class="control">
+                <label for="f-alt">Texto alternativo</label>
+                <input id="f-alt" class="campo" name="imagen_alt" data-clave="imagen_alt" autocomplete="off" />
+                <p class="control__ayuda">Qué se ve en la foto. Obligatorio si hay imagen.</p>
+                <p class="control__error" hidden></p>
+              </div>
+              <button type="button" class="boton boton--secundario" data-quitar-imagen hidden>Quitar imagen</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="editor__seccion" aria-labelledby="s-ingredientes" data-clave="ingredientes">
+          <h2 id="s-ingredientes">Ingredientes</h2>
+          <p class="control__ayuda">Cantidad acepta 1/2, 1 1/2, ¾ o 0,5. El grupo separa partes de la receta (caramelo, masa).</p>
+          <table class="ingr">
+            <thead>
+              <tr>
+                <th scope="col" id="h-cantidad">Cantidad</th>
+                <th scope="col" id="h-unidad">Unidad</th>
+                <th scope="col" id="h-item">Ingrediente</th>
+                <th scope="col" id="h-grupo">Grupo</th>
+                <th scope="col"><span class="visually-hidden">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody data-ingredientes></tbody>
+          </table>
+          <datalist id="grupos" data-grupos></datalist>
+          <p class="control__error" data-error-lista hidden></p>
+          <button type="button" class="boton boton--secundario editor__agregar" data-agregar-ingrediente>Agregar ingrediente</button>
+        </section>
+
+        <section class="editor__seccion" aria-labelledby="s-pasos" data-clave="pasos">
+          <h2 id="s-pasos">Pasos</h2>
+          <ol class="pasos-edit" data-pasos></ol>
+          <p class="control__error" data-error-lista hidden></p>
+          <button type="button" class="boton boton--secundario editor__agregar" data-agregar-paso>Agregar paso</button>
+        </section>
+
+        <footer class="editor__pie">
+          {id && (
+            <div class="borrar" data-borrar>
+              <button type="button" class="boton boton--peligro" data-borrar-iniciar>Borrar receta</button>
+              <button type="button" class="boton boton--peligro-lleno" data-borrar-confirmar hidden>Confirmar borrado</button>
+              <button type="button" class="boton boton--secundario" data-borrar-cancelar hidden>Cancelar</button>
+              <p class="visually-hidden" aria-live="polite" data-borrar-estado></p>
+            </div>
+          )}
+          <div class="editor__pie-acciones">
+            <a class="boton boton--secundario" href={volver}>Cancelar</a>
+            <button type="submit" class="boton boton--primario" data-guardar>Guardar</button>
+          </div>
+        </footer>
+      </div>
+    </form>
+
+    <template id="t-ingrediente">
+      <tr class="ingr__fila">
+        <td class="control" data-campo="cantidad">
+          <input class="campo campo--compacto num" type="text" inputmode="decimal" autocomplete="off" aria-labelledby="h-cantidad" placeholder="Cantidad" />
+          <p class="control__error" hidden></p>
+        </td>
+        <td class="control" data-campo="unidad">
+          <input class="campo campo--compacto" autocomplete="off" aria-labelledby="h-unidad" placeholder="Unidad" />
+          <p class="control__error" hidden></p>
+        </td>
+        <td class="control" data-campo="item">
+          <input class="campo campo--compacto" autocomplete="off" aria-labelledby="h-item" placeholder="Ingrediente" />
+          <p class="control__error" hidden></p>
+        </td>
+        <td class="control" data-campo="grupo">
+          <input class="campo campo--compacto" autocomplete="off" list="grupos" aria-labelledby="h-grupo" placeholder="Grupo" />
+          <p class="control__error" hidden></p>
+        </td>
+        <td class="orden">
+          <button type="button" class="icono" data-accion="subir" aria-label="Subir">↑</button>
+          <button type="button" class="icono" data-accion="bajar" aria-label="Bajar">↓</button>
+          <button type="button" class="icono" data-accion="quitar" aria-label="Quitar">×</button>
+        </td>
+      </tr>
+    </template>
+
+    <template id="t-paso">
+      <li class="paso-edit">
+        <div class="control" data-campo="texto">
+          <textarea class="campo campo--area" rows="2" aria-label="Paso"></textarea>
+          <p class="control__error" hidden></p>
+        </div>
+        <div class="orden">
+          <button type="button" class="icono" data-accion="subir" aria-label="Subir paso">↑</button>
+          <button type="button" class="icono" data-accion="bajar" aria-label="Bajar paso">↓</button>
+          <button type="button" class="icono" data-accion="quitar" aria-label="Quitar paso">×</button>
+        </div>
+      </li>
+    </template>
+  </div>
+</Base>
+
+<script>
+  import { iniciarEditor } from './editor';
+  iniciarEditor();
+</script>

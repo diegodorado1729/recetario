@@ -69,7 +69,10 @@ const plural = (n: number) => `${n} ${n === 1 ? 'receta' : 'recetas'}`;
 
     <div class="indice__cabecera">
       <p id="contador" class="indice__contador" aria-live="polite">{plural(recetas.length)}</p>
-      <button type="button" id="limpiar" class="boton boton--secundario" hidden>Limpiar filtros</button>
+      <div class="indice__acciones">
+        <button type="button" id="limpiar" class="boton boton--secundario" hidden>Limpiar filtros</button>
+        {import.meta.env.DEV && <a class="boton boton--secundario" href={url('editor/')}>Nueva receta</a>}
+      </div>
     </div>
 
     <ol class="filas" id="lista">
@@ -82,7 +85,7 @@ const plural = (n: number) => `${n} ${n === 1 ? 'receta' : 'recetas'}`;
           data-texto={textoBusqueda(r)}
         >
           <a class="fila__enlace" href={url(`recetas/${r.id}/`)}>
-            {r.data.imagen ? (
+            {r.data.imagen && (
               <div class="fila__foto" data-slot>
                 <Picture
                   src={r.data.imagen}
@@ -94,8 +97,6 @@ const plural = (n: number) => `${n} ${n === 1 ? 'receta' : 'recetas'}`;
                   loading={i < 3 ? 'eager' : 'lazy'}
                 />
               </div>
-            ) : (
-              <div class="fila__foto" aria-hidden="true"></div>
             )}
             <h3 class="fila__titulo">{r.data.titulo}</h3>
             <p class="fila__bajada">{r.data.descripcion}</p>

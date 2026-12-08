@@ -2,6 +2,7 @@
  * nav: search-led bar · signature: the contents-as-rows index filtering live under the heavy rule · states: default, hover, focus-visible, active, checked, disabled, filtered, empty
  * axes: light/display-condensed/chromatic-green · posture: restrained · contrast: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H5 E4 S4 R5 V4 · weakest: P, a personal index has little to argue; let the condensed contents rows and the serif standfirst carry the voice instead of adding copy */
+/* Hallmark · edit 2026-12-08: index rows run title | standfirst | thumb | meta; a row without a photo has no thumb track, so the type column never moves */
 @import url("./tokens.css");
 @import url("./base.css");
 
@@ -333,4 +334,51 @@ legend { float: left; padding: 0; font-size: var(--text-sm); color: var(--color-
   .ficha > div:nth-child(n + 3) { border-top: var(--rule-hair) solid var(--color-rule); }
   .receta__foto { aspect-ratio: 4 / 3; }
   .pie__grilla { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* acciones de dev (editor local) */
+.receta__acciones,
+.indice__acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md); }
+.receta__acciones { justify-self: start; }
+.indice__acciones .boton { text-decoration: none; color: var(--color-ink); }
+
+/* filas: texto siempre desde el borde izquierdo, foto a la derecha solo si existe */
+.filas { --fila-titulo: calc(var(--text-row) * 6); --fila-foto: 128px; }
+.fila__enlace {
+  grid-template-columns: minmax(0, var(--fila-titulo)) minmax(0, 1fr) auto;
+  grid-template-areas: "titulo bajada meta";
+  row-gap: var(--space-2xs);
+}
+.fila__enlace:has(.fila__foto) {
+  grid-template-columns: minmax(0, var(--fila-titulo)) minmax(0, 1fr) var(--fila-foto) auto;
+  grid-template-areas: "titulo bajada foto meta";
+}
+.fila__foto { grid-area: foto; }
+.fila__titulo { grid-area: titulo; overflow-wrap: break-word; min-width: 0; }
+.fila__bajada { grid-area: bajada; max-width: var(--measure); }
+.fila__meta { grid-area: meta; min-width: 6rem; }
+
+@media (max-width: 60rem) {
+  .filas { --fila-foto: 96px; }
+  .fila__enlace {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "titulo meta" "bajada meta";
+  }
+  .fila__enlace:has(.fila__foto) {
+    grid-template-columns: minmax(0, 1fr) var(--fila-foto) auto;
+    grid-template-areas: "titulo foto meta" "bajada foto meta";
+  }
+}
+
+@media (max-width: 40rem) {
+  .filas { --fila-foto: 72px; }
+  .fila__enlace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "titulo" "bajada" "meta";
+  }
+  .fila__enlace:has(.fila__foto) {
+    grid-template-columns: minmax(0, 1fr) var(--fila-foto);
+    grid-template-areas: "titulo foto" "bajada foto" "meta foto";
+  }
+  .fila__meta { min-width: 0; }
 }

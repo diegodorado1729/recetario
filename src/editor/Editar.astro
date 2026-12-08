@@ -1,0 +1,12 @@
+---
+import { getCollection } from 'astro:content';
+import Formulario from './Formulario.astro';
+
+export async function getStaticPaths() {
+  const recetas = await getCollection('recetas');
+  return recetas.map((r) => ({ params: { id: r.id } }));
+}
+
+const { id } = Astro.params;
+---
+<Formulario id={id} />

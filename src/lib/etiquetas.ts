@@ -20,7 +20,7 @@ export function formatoTiempo(min: number): string {
   return m ? `${h} h ${m} min` : `${h} h`;
 }
 
-const FRACCIONES: [number, string][] = [
+export const FRACCIONES: [number, string][] = [
   [0.25, '¼'], [1 / 3, '⅓'], [0.5, '½'], [2 / 3, '⅔'], [0.75, '¾'],
 ];
 
