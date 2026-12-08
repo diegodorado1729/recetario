@@ -1,7 +1,7 @@
 ---
 titulo: "Pan de Jamón"
 descripcion: "Plato típico venezolano para Navidad."
-categoria: principal
+categoria: panaderia
 tags: ["navidad", "venezuela"]
 tiempo_min: 60
 porciones: 2
