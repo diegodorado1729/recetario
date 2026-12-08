@@ -122,13 +122,13 @@ const volver = id ? url(`recetas/${id}/`) : url();
 
         <section class="editor__seccion" aria-labelledby="s-ingredientes" data-clave="ingredientes">
           <h2 id="s-ingredientes">Ingredientes</h2>
-          <p class="control__ayuda">Cantidad acepta 1/2, 1 1/2, ¾ o 0,5. El grupo separa partes de la receta (caramelo, masa).</p>
+          <p class="control__ayuda">Cantidad acepta 1/2, 1 1/2, ¾ o 0,5. El grupo separa partes de la receta (caramelo, masa). Enter pasa a la fila siguiente; las filas nuevas heredan el grupo de la anterior.</p>
           <table class="ingr">
             <thead>
               <tr>
+                <th scope="col" id="h-item">Ingrediente</th>
                 <th scope="col" id="h-cantidad">Cantidad</th>
                 <th scope="col" id="h-unidad">Unidad</th>
-                <th scope="col" id="h-item">Ingrediente</th>
                 <th scope="col" id="h-grupo">Grupo</th>
                 <th scope="col"><span class="visually-hidden">Acciones</span></th>
               </tr>
@@ -166,16 +166,16 @@ const volver = id ? url(`recetas/${id}/`) : url();
 
     <template id="t-ingrediente">
       <tr class="ingr__fila">
+        <td class="control" data-campo="item">
+          <input class="campo campo--compacto" autocomplete="off" aria-labelledby="h-item" placeholder="Ingrediente" />
+          <p class="control__error" hidden></p>
+        </td>
         <td class="control" data-campo="cantidad">
           <input class="campo campo--compacto num" type="text" inputmode="decimal" autocomplete="off" aria-labelledby="h-cantidad" placeholder="Cantidad" />
           <p class="control__error" hidden></p>
         </td>
         <td class="control" data-campo="unidad">
           <input class="campo campo--compacto" autocomplete="off" aria-labelledby="h-unidad" placeholder="Unidad" />
-          <p class="control__error" hidden></p>
-        </td>
-        <td class="control" data-campo="item">
-          <input class="campo campo--compacto" autocomplete="off" aria-labelledby="h-item" placeholder="Ingrediente" />
           <p class="control__error" hidden></p>
         </td>
         <td class="control" data-campo="grupo">

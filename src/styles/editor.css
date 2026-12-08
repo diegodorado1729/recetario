@@ -135,8 +135,8 @@
   color: var(--color-ink-2);
   border-bottom: var(--rule-hair) solid var(--color-rule-2);
 }
-.ingr th:nth-child(1) { width: 8rem; }
-.ingr th:nth-child(2) { width: 9rem; }
+.ingr th:nth-child(2) { width: 8rem; }
+.ingr th:nth-child(3) { width: 9rem; }
 .ingr th:nth-child(4) { width: 11rem; }
 .ingr th:nth-child(5) { width: calc(var(--editor-control) * 3 + var(--space-2xs) * 2); }
 .ingr td { display: table-cell; padding: var(--space-xs) var(--space-xs) var(--space-xs) 0; vertical-align: top; border-bottom: var(--rule-hair) solid var(--color-rule); }

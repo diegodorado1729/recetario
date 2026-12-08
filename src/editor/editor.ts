@@ -1,5 +1,5 @@
 import { cantidadEditable, parsearCantidad } from '../lib/cantidad';
-import { slugArchivo, slugTag } from '../lib/normalizar';
+import { normalizarTexto, slugArchivo, slugTag } from '../lib/normalizar';
 
 interface Ingrediente {
   cantidad?: number;
@@ -95,14 +95,19 @@ export function iniciarEditor() {
     return $<HTMLInputElement>(fila, `[data-campo="${c}"] input`).value.trim();
   }
 
+  function gruposCanonicos(): Map<string, string> {
+    const canon = new Map<string, string>();
+    for (const f of filasIngr()) {
+      const g = valorCelda(f, 'grupo');
+      const clave = normalizarTexto(g);
+      if (clave && !canon.has(clave)) canon.set(clave, g.replace(/\s+/g, ' '));
+    }
+    return canon;
+  }
+
   function actualizarGrupos() {
-    const grupos = new Set(
-      filasIngr()
-        .map((f) => valorCelda(f, 'grupo'))
-        .filter(Boolean),
-    );
     datalistGrupos.replaceChildren(
-      ...[...grupos].map((g) => Object.assign(document.createElement('option'), { value: g })),
+      ...[...gruposCanonicos().values()].map((g) => Object.assign(document.createElement('option'), { value: g })),
     );
   }
 
@@ -110,22 +115,29 @@ export function iniciarEditor() {
     filasPasos().forEach((li, i) => $<HTMLTextAreaElement>(li, 'textarea').setAttribute('aria-label', `Paso ${i + 1}`));
   }
 
-  function agregarIngrediente(ing?: Ingrediente, enfocar = false) {
+  function agregarIngrediente(ing?: Ingrediente, enfocar = false, despuesDe?: Element) {
     const fila = tInge.content.firstElementChild!.cloneNode(true) as HTMLTableRowElement;
+    const anterior = despuesDe ?? cuerpoIngr.lastElementChild;
+    if (!ing && anterior) {
+      $<HTMLInputElement>(fila, '[data-campo="grupo"] input').value = valorCelda(anterior, 'grupo');
+    }
     if (ing) {
       $<HTMLInputElement>(fila, '[data-campo="cantidad"] input').value = cantidadEditable(ing.cantidad);
       $<HTMLInputElement>(fila, '[data-campo="unidad"] input').value = ing.unidad ?? '';
       $<HTMLInputElement>(fila, '[data-campo="item"] input').value = ing.item;
       $<HTMLInputElement>(fila, '[data-campo="grupo"] input').value = ing.grupo ?? '';
     }
-    cuerpoIngr.append(fila);
-    if (enfocar) $<HTMLInputElement>(fila, 'input').focus();
+    if (despuesDe) despuesDe.after(fila);
+    else cuerpoIngr.append(fila);
+    if (enfocar) $<HTMLInputElement>(fila, '[data-campo="item"] input').focus();
+    if (!ing) actualizarGrupos();
   }
 
-  function agregarPaso(texto = '', enfocar = false) {
+  function agregarPaso(texto = '', enfocar = false, despuesDe?: Element) {
     const li = tPaso.content.firstElementChild!.cloneNode(true) as HTMLLIElement;
     $<HTMLTextAreaElement>(li, 'textarea').value = texto;
-    listaPasos.append(li);
+    if (despuesDe) despuesDe.after(li);
+    else listaPasos.append(li);
     renumerarPasos();
     if (enfocar) $<HTMLTextAreaElement>(li, 'textarea').focus();
   }
@@ -163,8 +175,10 @@ export function iniciarEditor() {
   }
 
   function recolectar() {
-    const filas = filasIngr().filter((f) => ['cantidad', 'unidad', 'item', 'grupo'].some((c) => valorCelda(f, c)));
+    const filas = filasIngr().filter((f) => ['item', 'cantidad', 'unidad'].some((c) => valorCelda(f, c)));
     const pasos = filasPasos().filter((li) => $<HTMLTextAreaElement>(li, 'textarea').value.trim());
+    const canon = gruposCanonicos();
+    const grupoDe = (f: Element) => canon.get(normalizarTexto(valorCelda(f, 'grupo'))) || undefined;
     const tiempo = campo('tiempo_min').value;
     const porciones = campo('porciones').value;
     const datos = {
@@ -180,7 +194,7 @@ export function iniciarEditor() {
         cantidad: valorCelda(f, 'cantidad'),
         unidad: valorCelda(f, 'unidad') || undefined,
         item: valorCelda(f, 'item'),
-        grupo: valorCelda(f, 'grupo') || undefined,
+        grupo: grupoDe(f),
       })),
       pasos: pasos.map((li) => $<HTMLTextAreaElement>(li, 'textarea').value.trim()),
     };
@@ -307,6 +321,8 @@ export function iniciarEditor() {
         erroresCliente[`ingredientes.${i}.cantidad`] = 'No entiendo esa cantidad. Probá 1/2, 1 1/2, ¾ o 0,5.';
       return { ...ing, cantidad };
     });
+    if (!ingredientes.length) erroresCliente.ingredientes = 'Agregá al menos un ingrediente';
+    if (!datos.pasos.length) erroresCliente.pasos = 'Agregá al menos un paso';
     if (Object.keys(erroresCliente).length) return aplicarErrores(erroresCliente, filas, pasos);
 
     const imagen =
@@ -367,7 +383,40 @@ export function iniciarEditor() {
     if (t === campo('titulo') && slug) slug.textContent = `${slugArchivo(campo('titulo').value) || '…'}.md`;
     marcarCambio();
   });
-  form.addEventListener('change', marcarCambio);
+  form.addEventListener('change', (e) => {
+    if ((e.target as HTMLElement).closest('[data-campo="grupo"]')) actualizarGrupos();
+    marcarCambio();
+  });
+
+  form.addEventListener('focusin', (e) => {
+    const t = e.target as HTMLElement;
+    if (t instanceof HTMLInputElement && t.closest('[data-campo="grupo"]')) t.select();
+  });
+
+  form.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target as HTMLElement;
+    if (t instanceof HTMLTextAreaElement) {
+      const li = t.closest<HTMLLIElement>('[data-pasos] > li');
+      if (e.shiftKey && li) {
+        e.preventDefault();
+        agregarPaso('', true, li);
+        marcarCambio();
+      }
+      return;
+    }
+    if (!(t instanceof HTMLInputElement)) return;
+    e.preventDefault();
+    if (t === inputTag) return;
+    const fila = t.closest<HTMLTableRowElement>('[data-ingredientes] > tr');
+    if (!fila) return;
+    const siguiente = fila.nextElementSibling;
+    if (siguiente) $<HTMLInputElement>(siguiente, '[data-campo="item"] input').focus();
+    else {
+      agregarIngrediente(undefined, true, fila);
+      marcarCambio();
+    }
+  });
 
   inputTag.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !(e.ctrlKey || e.metaKey)) {
