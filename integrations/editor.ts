@@ -166,7 +166,8 @@ export default function editor(): AstroIntegration {
       const texto = await readFile(rutaMd(id), 'utf8');
       const ref = leerCampo(texto, 'imagen');
       const candidata = ref ? path.resolve(dirRecetas, ref) : rutaJpg(id);
-      const jpg = candidata.startsWith(dirRecetas) && candidata.endsWith('.jpg') && existsSync(candidata) ? candidata : undefined;
+      const jpg =
+        candidata.startsWith(dirRecetas) && candidata.endsWith('.jpg') && existsSync(candidata) ? candidata : undefined;
       await unlink(rutaMd(id));
       await regenerarAssets(!!jpg);
       if (jpg) await unlink(jpg);
@@ -210,7 +211,12 @@ export default function editor(): AstroIntegration {
 
     async function leerReceta(id: string) {
       const texto = await readFile(rutaMd(id), 'utf8');
-      const mod = (await server.ssrLoadModule('astro:content')) as typeof import('astro:content');
+      // Mismo runner que Astro invalida al sincronizar contenido; ssrLoadModule usa otro con caché propia
+      // y devolvía el store viejo (recetas creadas después del primer GET daban 404).
+      const runner = (server.environments.ssr as { runner?: { import(id: string): Promise<unknown> } }).runner;
+      const mod = (
+        runner ? await runner.import('astro:content') : await server.ssrLoadModule('astro:content')
+      ) as typeof import('astro:content');
       const entrada = await mod.getEntry('recetas', id);
       if (!entrada) throw new ErrorHttp(404, { error: 'No existe' });
       return { id, datos: { ...entrada.data, imagen: leerCampo(texto, 'imagen') } };
